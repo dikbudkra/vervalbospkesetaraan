@@ -1,0 +1,21 @@
+# Dependensi & Build
+node_modules/
+.next/
+out/
+build/
+
+# Environment Variables (JANGAN COMMIT API KEY!)
+.env
+.env.local
+.env.*.local
+
+# Penyimpanan Lokal Fallback (saat testing tanpa GAS)
+local_data/
+local_uploads/
+
+# OS & Logs
+.DS_Store
+*.log
+npm-debug.log*
+*.tsbuildinfo
+pass.txt
