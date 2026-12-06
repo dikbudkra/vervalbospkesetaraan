@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { getSession, hashPassword } from '@/lib/auth';
-import { readDatabase, writeDatabase } from '@/lib/storage-adapter';
+import { isGasConfigured, readDatabase, writeDatabase } from '@/lib/storage-adapter';
 
 export async function GET() {
   const session = await getSession();
@@ -24,7 +24,12 @@ export async function GET() {
     student_count: db.students.filter((s) => s.pkbm_id === a.id && s.period === db.app_settings.active_period).length,
   }));
 
-  return NextResponse.json({ ok: true, accounts: list });
+  return NextResponse.json({
+    ok: true,
+    storageMode: isGasConfigured() ? 'GOOGLE_APPS_SCRIPT' : 'LOCAL_FALLBACK',
+    activePeriod: db.app_settings.active_period,
+    accounts: list,
+  });
 }
 
 export async function POST(req: Request) {

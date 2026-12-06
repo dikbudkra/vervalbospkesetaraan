@@ -6,6 +6,7 @@ import {
   validateNikWithBirthDate,
 } from '../validators';
 import { executeWithKeyRotation, type ApiKeySlot } from '../gemini-rotator';
+import { normalizeDateOnly } from '../storage-adapter';
 import type { PkbmAccount, Student, StudentDocument } from '../../types/bosp';
 
 async function runTests() {
@@ -181,7 +182,12 @@ async function runTests() {
   assert.equal(pool[1].usage_count, 1, 'Usage count Key 2 harus bertambah 1');
   console.log('✓ 5. Rotasi Multi-API Key Gemini + Cooldown Failover lolos');
 
-  console.log('=== SEMUA UNIT TEST BERHASIL (5/5) ===');
+  // 6. Normalisasi tanggal dari Google Sheets UTC ISO ke YYYY-MM-DD (WIB)
+  assert.equal(normalizeDateOnly('2009-08-11T17:00:00.000Z'), '2009-08-12');
+  assert.equal(normalizeDateOnly('2006-05-15'), '2006-05-15');
+  console.log('✓ 6. Normalisasi Tanggal Google Sheets (WIB) lolos');
+
+  console.log('=== SEMUA UNIT TEST BERHASIL (6/6) ===');
 }
 
 runTests().catch((err) => {

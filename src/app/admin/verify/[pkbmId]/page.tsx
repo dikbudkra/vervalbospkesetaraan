@@ -3,13 +3,9 @@
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   ArrowLeft,
-  ZoomIn,
-  ZoomOut,
-  RotateCw,
-  Contrast,
   CheckCircle2,
   AlertTriangle,
   XCircle,
@@ -18,9 +14,9 @@ import {
   Copy,
   ExternalLink,
   Keyboard,
-  Users,
-  FileCheck2,
   Loader2,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import {
   ALL_DOC_TYPES,
@@ -38,8 +34,10 @@ import {
   validateNikWithBirthDate,
 } from '@/lib/validators';
 import { AdminNav } from '@/components/admin/AdminNav';
+import { DocumentViewer } from '@/components/admin/DocumentViewer';
 import { SplitScreenSkeleton } from '@/components/ui/Skeleton';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { JemprotFooter } from '@/components/ui/JemprotFooter';
 
 const PRESET_REJECTION_REASONS = [
   'Foto/scan terlalu buram, mohon foto ulang di tempat terang tanpa flash',
@@ -60,6 +58,7 @@ export default function SplitScreenVerifyPage({
   const initialStudentId = searchParams.get('studentId');
 
   const [loading, setLoading] = useState(true);
+  const [storageMode, setStorageMode] = useState('');
   const [pkbm, setPkbm] = useState<{ id: string; nama_pkbm: string; npsn: string; wa_operator: string } | null>(null);
   const [minAttPct, setMinAttPct] = useState(50);
   const [activePeriod, setActivePeriod] = useState('');
@@ -71,11 +70,11 @@ export default function SplitScreenVerifyPage({
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [selectedId, setSelectedId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<DocType>('KK');
+  const [queueCollapsed, setQueueCollapsed] = useState(false);
 
   // Viewer controls
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
-  const [highContrast, setHighContrast] = useState(false);
 
   // Editable right-panel state
   const [subDocs, setSubDocs] = useState<SubstituteDocs>({});
@@ -105,6 +104,7 @@ export default function SplitScreenVerifyPage({
         return;
       }
       const json = await res.json();
+      setStorageMode(json.storageMode || '');
       setPkbm(json.pkbm);
       setMinAttPct(json.settings?.min_attendance_pct ?? 50);
       setActivePeriod(json.period || '');
@@ -128,8 +128,12 @@ export default function SplitScreenVerifyPage({
       return true;
     });
     return [...filtered].sort((a, b) => {
-      const aScore = (a.anomaly_flags?.length ? 30 : 0) + (a.bosp_status === 'READY_TO_VERIFY' ? 20 : a.bosp_status === 'REVISION_REQUESTED' ? 10 : 0);
-      const bScore = (b.anomaly_flags?.length ? 30 : 0) + (b.bosp_status === 'READY_TO_VERIFY' ? 20 : b.bosp_status === 'REVISION_REQUESTED' ? 10 : 0);
+      const aScore =
+        (a.anomaly_flags?.length ? 30 : 0) +
+        (a.bosp_status === 'READY_TO_VERIFY' ? 20 : a.bosp_status === 'REVISION_REQUESTED' ? 10 : 0);
+      const bScore =
+        (b.anomaly_flags?.length ? 30 : 0) +
+        (b.bosp_status === 'READY_TO_VERIFY' ? 20 : b.bosp_status === 'REVISION_REQUESTED' ? 10 : 0);
       return bScore - aScore;
     });
   }, [students, filterPaket, filterStatus]);
@@ -154,7 +158,6 @@ export default function SplitScreenVerifyPage({
       setVerifierNotes(currentStudent.verifier_notes || '');
       setZoom(1);
       setRotation(0);
-      setHighContrast(false);
     }
   }, [currentStudent?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -205,7 +208,6 @@ export default function SplitScreenVerifyPage({
         setRevDocSelection({});
         setTmsReason('');
         await fetchPkbmData();
-        // Otomatis lanjut ke siswa berikutnya saat approve
         if (status === 'VALID_BOSP' && currentIndex < orderedStudents.length - 1) {
           setSelectedId(orderedStudents[currentIndex + 1].id);
         }
@@ -216,7 +218,7 @@ export default function SplitScreenVerifyPage({
     [currentStudent, verifierNotes, subDocs, fetchPkbmData, currentIndex, orderedStudents]
   );
 
-  // Keyboard Shortcuts Kilat untuk Verifikator Dinas!
+  // Keyboard Shortcuts Kilat
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -242,9 +244,9 @@ export default function SplitScreenVerifyPage({
         e.preventDefault();
         moveStudent(-1);
       } else if (e.key === '+' || e.key === '=') {
-        setZoom((z) => Math.min(z + 0.25, 3));
+        setZoom((z) => Math.min(z + 0.25, 4));
       } else if (e.key === '-') {
-        setZoom((z) => Math.max(z - 0.25, 0.5));
+        setZoom((z) => Math.max(z - 0.25, 0.4));
       } else if (e.key === ' ') {
         e.preventDefault();
         setRotation((r) => (r + 90) % 360);
@@ -290,7 +292,6 @@ export default function SplitScreenVerifyPage({
     });
   }
 
-  // Resolve dokumen aktif pada tab kiri
   const activeIndividualDoc = currentStudent
     ? studentDocs.find((d) => d.student_id === currentStudent.id && d.doc_type === activeTab)
     : undefined;
@@ -303,58 +304,73 @@ export default function SplitScreenVerifyPage({
   const activeMime = activeIndividualDoc?.mime_type || activeCollectiveDoc?.mime_type || 'image/jpeg';
   const isCollectiveShown = !activeIndividualDoc?.gdrive_file_id && Boolean(activeCollectiveDoc?.gdrive_file_id);
 
-  // Guardrail NIK live check
   const nikCheck =
-    currentStudent?.nik && currentStudent?.tanggal_lahir && (currentStudent.jenis_kelamin === 'L' || currentStudent.jenis_kelamin === 'P')
+    currentStudent?.nik &&
+    currentStudent?.tanggal_lahir &&
+    (currentStudent.jenis_kelamin === 'L' || currentStudent.jenis_kelamin === 'P')
       ? validateNikWithBirthDate(currentStudent.nik, currentStudent.tanggal_lahir, currentStudent.jenis_kelamin)
       : null;
 
   const revisionCount = students.filter((s) => s.bosp_status === 'REVISION_REQUESTED').length;
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <AdminNav activePeriod={activePeriod} />
+    <div className="flex min-h-screen flex-col bg-slate-100">
+      <AdminNav storageMode={storageMode} activePeriod={activePeriod} />
 
-      <div className="mx-auto max-w-[1520px] px-4 py-4 space-y-3">
+      <div className="w-full flex-1 px-3 py-3 sm:px-5 space-y-2.5">
         {/* Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/admin"
               className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Kembali
             </Link>
+            <button
+              type="button"
+              onClick={() => setQueueCollapsed((v) => !v)}
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+              title="Sembunyikan/tampilkan daftar antrean siswa untuk memperbesar area berkas"
+            >
+              {queueCollapsed ? (
+                <>
+                  <PanelLeftOpen className="h-3.5 w-3.5" /> Buka Daftar Siswa
+                </>
+              ) : (
+                <>
+                  <PanelLeftClose className="h-3.5 w-3.5" /> Lipat Daftar (Perluas Berkas)
+                </>
+              )}
+            </button>
             <div>
               <h1 className="text-sm font-bold text-slate-900">
                 Verifikasi Split-Screen: {pkbm?.nama_pkbm || 'Memuat...'}
               </h1>
-              <p className="inline-flex items-center gap-2 text-[11px] text-slate-500">
+              <p className="hidden sm:inline-flex items-center gap-2 text-[11px] text-slate-500">
                 <Keyboard className="h-3.5 w-3.5 text-blue-600" />
-                Shortcut Kilat: <code>1-6</code> Tab Berkas • <code>A</code> Setujui • <code>R</code> Revisi •{' '}
+                Shortcut: <code>1-6</code> Tab • <code>A</code> Setujui • <code>R</code> Revisi •{' '}
                 <code>X</code> TMS • <code>←/→</code> Siswa • <code>Space</code> Putar
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleGenerateMagicLink}
-              disabled={revisionCount === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-amber-700 disabled:opacity-40"
-            >
-              <Send className="h-3.5 w-3.5" />
-              Kirim 1 Batch Magic Link Revisi ({revisionCount} siswa)
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleGenerateMagicLink}
+            disabled={revisionCount === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-amber-700 disabled:opacity-40"
+          >
+            <Send className="h-3.5 w-3.5" />
+            Kirim 1 Batch Magic Link Revisi ({revisionCount} siswa)
+          </button>
         </div>
 
         {toast && (
           <motion.div
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-semibold text-blue-900"
+            className="flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-900"
           >
             <span>{toast}</span>
             <button onClick={() => setToast('')}>✕</button>
@@ -365,14 +381,14 @@ export default function SplitScreenVerifyPage({
           <SplitScreenSkeleton />
         ) : (
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-            {/* PANEL 1 (Kiri): Antrean Siswa Prioritas */}
-            <div className="flex h-[calc(100vh-190px)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-3">
-              <div className="space-y-2 border-b border-slate-200 p-3">
-                <div className="grid grid-cols-2 gap-1.5">
+            {/* PANEL 1 (Kiri): Antrean Siswa Ramping / Bisa Dilipat */}
+            {!queueCollapsed && (
+              <div className="flex h-[56vh] lg:h-[calc(100vh-195px)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-2">
+                <div className="space-y-1.5 border-b border-slate-200 p-2.5">
                   <select
                     value={filterPaket}
                     onChange={(e) => setFilterPaket(e.target.value as PaketType | 'ALL')}
-                    className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-medium"
+                    className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-medium"
                   >
                     <option value="ALL">Semua Paket</option>
                     <option value="A">Paket A</option>
@@ -382,53 +398,56 @@ export default function SplitScreenVerifyPage({
                   <select
                     value={filterStatus}
                     onChange={(e) => setFilterStatus(e.target.value)}
-                    className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-medium"
+                    className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-medium"
                   >
-                    <option value="ALL">Semua Status</option>
+                    <option value="ALL">Semua Status ({students.length})</option>
                     <option value="READY_TO_VERIFY">Siap Verval</option>
                     <option value="REVISION_REQUESTED">Perlu Revisi</option>
                     <option value="VALID_BOSP">Valid BOSP</option>
                     <option value="TMS_REJECTED">TMS</option>
                   </select>
                 </div>
-                <p className="text-[11px] font-medium text-slate-500">
-                  Antrean ({orderedStudents.length} siswa — Anomali diurutkan paling atas)
-                </p>
-              </div>
 
-              <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-                {orderedStudents.map((s) => {
-                  const selected = s.id === selectedId;
-                  const hasAnomaly = (s.anomaly_flags || []).length > 0;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setSelectedId(s.id)}
-                      className={`w-full px-3.5 py-3 text-left transition ${
-                        selected ? 'bg-blue-50 border-l-4 border-l-blue-700' : 'hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs font-bold text-slate-900">{s.nama}</p>
-                        <StatusBadge status={s.bosp_status} />
-                      </div>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
-                        Paket {s.paket} • {s.tingkat} • NISN: {s.nisn || '-'}
-                      </p>
-                      {hasAnomaly && (
-                        <p className="mt-1 truncate text-[10px] font-semibold text-amber-700">
-                          ⚠ {s.anomaly_flags[0]}
-                        </p>
-                      )}
-                    </button>
-                  );
-                })}
+                <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+                  {orderedStudents.map((s) => {
+                    const selected = s.id === selectedId;
+                    const hasAnomaly = (s.anomaly_flags || []).length > 0;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setSelectedId(s.id)}
+                        className={`w-full px-3 py-2.5 text-left transition ${
+                          selected ? 'bg-blue-50 border-l-4 border-l-blue-700' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="flex flex-col gap-1">
+                          <p className="text-xs font-bold text-slate-900 leading-snug">{s.nama}</p>
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[10px] text-slate-500">
+                              P.{s.paket} • {s.tingkat}
+                            </span>
+                            <StatusBadge status={s.bosp_status} />
+                          </div>
+                        </div>
+                        {hasAnomaly && (
+                          <p className="mt-1 truncate text-[10px] font-semibold text-amber-700">
+                            ⚠ {s.anomaly_flags[0]}
+                          </p>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* PANEL 2 (Tengah): 6-Tab Document Viewer */}
-            <div className="flex h-[calc(100vh-190px)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-5">
+            {/* PANEL 2 (Tengah): Document Viewer Jauh Lebih Besar (6 atau 8 kolom saat daftar dilipat!) */}
+            <div
+              className={`flex h-[68vh] lg:h-[calc(100vh-195px)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white ${
+                queueCollapsed ? 'lg:col-span-8' : 'lg:col-span-6'
+              }`}
+            >
               {/* 6 Tabs */}
               <div className="flex flex-wrap gap-1 border-b border-slate-200 bg-slate-50 p-2">
                 {ALL_DOC_TYPES.map((dt) => {
@@ -442,7 +461,8 @@ export default function SplitScreenVerifyPage({
                       ? findCollectiveDocForStudent(currentStudent, dt, collectiveDocs)
                       : undefined;
                   const exists = Boolean(indiv?.gdrive_file_id || col?.gdrive_file_id);
-                  const exempt = currentStudent && dt === 'IJAZAH' && !isIjazahRequired(currentStudent.paket);
+                  const exempt =
+                    currentStudent && dt === 'IJAZAH' && !isIjazahRequired(currentStudent.paket);
 
                   return (
                     <button
@@ -477,129 +497,40 @@ export default function SplitScreenVerifyPage({
                 })}
               </div>
 
-              {/* Viewer Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-slate-800">{DOC_META[activeTab].label}</span>
-                  {isCollectiveShown && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
-                      <Users className="h-3 w-3" /> Sumber Kolektif Rombel
-                    </span>
-                  )}
-                  {activeIndividualDoc?.substitute_label && (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                      Pengganti: {activeIndividualDoc.substitute_label}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setZoom((z) => Math.max(z - 0.25, 0.5))}
-                    className="rounded border border-slate-200 p-1 hover:bg-slate-100"
-                    title="Perkecil (-)"
-                  >
-                    <ZoomOut className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="w-10 text-center font-mono text-[11px]">{Math.round(zoom * 100)}%</span>
-                  <button
-                    type="button"
-                    onClick={() => setZoom((z) => Math.min(z + 0.25, 3))}
-                    className="rounded border border-slate-200 p-1 hover:bg-slate-100"
-                    title="Perbesar (+)"
-                  >
-                    <ZoomIn className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRotation((r) => (r + 90) % 360)}
-                    className="rounded border border-slate-200 p-1 hover:bg-slate-100"
-                    title="Putar 90° (Space)"
-                  >
-                    <RotateCw className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHighContrast((c) => !c)}
-                    className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-semibold ${
-                      highContrast
-                        ? 'border-blue-600 bg-blue-50 text-blue-700'
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-100'
-                    }`}
-                    title="Pertajam kontras fotokopi buram"
-                  >
-                    <Contrast className="h-3.5 w-3.5" /> Kontras
-                  </button>
-                </div>
-              </div>
-
-              {/* Document Canvas */}
-              <div className="relative flex-1 overflow-auto bg-slate-900 p-4 flex items-center justify-center">
-                <AnimatePresence mode="wait">
-                  {currentStudent && activeTab === 'IJAZAH' && !isIjazahRequired(currentStudent.paket) && !activeFileId ? (
-                    <motion.div
-                      key="exempt"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="max-w-sm rounded-2xl border border-emerald-400/30 bg-emerald-950/60 p-6 text-center text-emerald-100"
-                    >
-                      <FileCheck2 className="mx-auto h-10 w-10 text-emerald-400" />
-                      <p className="mt-3 text-sm font-bold">Ijazah Tidak Wajib untuk Paket A</p>
-                      <p className="mt-1 text-xs text-emerald-200/80">
-                        Siswa terdaftar pada Program Paket A (Setara SD), sehingga syarat Ijazah jenjang sebelumnya otomatis terpenuhi.
-                      </p>
-                    </motion.div>
-                  ) : !activeFileId ? (
-                    <motion.div
-                      key="missing"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="max-w-sm rounded-2xl border border-slate-700 bg-slate-800/80 p-6 text-center text-slate-300"
-                    >
-                      <AlertTriangle className="mx-auto h-9 w-9 text-amber-400" />
-                      <p className="mt-3 text-sm font-bold text-white">Berkas Belum Diunggah</p>
-                      <p className="mt-1 text-xs text-slate-400">
-                        Operator PKBM belum mengunggah <strong>{DOC_META[activeTab].label}</strong> untuk siswa ini. Anda bisa menandai Revisi (tekan <code>R</code>).
-                      </p>
-                    </motion.div>
-                  ) : activeMime === 'application/pdf' ? (
-                    <iframe
-                      key={activeFileId}
-                      src={`/api/files/${activeFileId}`}
-                      className="h-full w-full rounded-lg bg-white"
-                    />
-                  ) : (
-                    <motion.img
-                      key={activeFileId}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      src={`/api/files/${activeFileId}`}
-                      alt={DOC_META[activeTab].label}
-                      style={{
-                        transform: `scale(${zoom}) rotate(${rotation}deg)`,
-                        filter: highContrast ? 'contrast(1.45) brightness(1.06) grayscale(0.6)' : 'none',
-                      }}
-                      className="max-h-full max-w-full rounded object-contain transition-transform duration-150"
-                    />
-                  )}
-                </AnimatePresence>
-              </div>
+              <DocumentViewer
+                fileId={activeFileId}
+                mimeType={activeMime}
+                docLabel={DOC_META[activeTab].label}
+                isCollective={isCollectiveShown}
+                substituteLabel={activeIndividualDoc?.substitute_label}
+                isExemptPaketA={
+                  Boolean(currentStudent) &&
+                  activeTab === 'IJAZAH' &&
+                  !isIjazahRequired(currentStudent!.paket)
+                }
+                zoom={zoom}
+                setZoom={setZoom}
+                rotation={rotation}
+                setRotation={setRotation}
+              />
             </div>
 
             {/* PANEL 3 (Kanan): 4 Pilar BOSP & Keputusan Verval */}
-            <div className="flex h-[calc(100vh-190px)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-4">
+            <div className="flex h-auto lg:h-[calc(100vh-195px)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-4">
               {!currentStudent ? (
                 <div className="flex flex-1 items-center justify-center p-6 text-xs text-slate-500">
                   Pilih siswa di panel kiri untuk memulai verifikasi.
                 </div>
               ) : (
                 <>
-                  <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                    {/* Identitas Header */}
+                  <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
                     <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
                       <div>
-                        <h2 className="text-base font-bold text-slate-900">{currentStudent.nama}</h2>
-                        <p className="text-xs text-slate-500">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-base font-bold text-slate-900">{currentStudent.nama}</h2>
+                          <StatusBadge status={currentStudent.bosp_status} />
+                        </div>
+                        <p className="mt-0.5 text-xs text-slate-500">
                           Paket {currentStudent.paket} • {currentStudent.tingkat}{' '}
                           {currentStudent.rombel ? `(${currentStudent.rombel})` : ''} • NISN:{' '}
                           {currentStudent.nisn || '-'}
@@ -611,12 +542,15 @@ export default function SplitScreenVerifyPage({
                         onClick={handleRunAiForStudent}
                         className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
                       >
-                        {aiBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                        {aiBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-3.5 w-3.5" />
+                        )}
                         Cek AI
                       </button>
                     </div>
 
-                    {/* Peringatan Anomali & Guardrail NIK */}
                     {(currentStudent.anomaly_flags?.length > 0 || (nikCheck && !nikCheck.valid)) && (
                       <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
                         <p className="font-bold">Temuan Guardrail &amp; AI:</p>
@@ -627,7 +561,6 @@ export default function SplitScreenVerifyPage({
                       </div>
                     )}
 
-                    {/* Ringkasan Ekstraksi KK/Akta & Perbandingan */}
                     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2 text-xs">
                       <p className="font-bold text-slate-800">Data Kependudukan (Hasil Ekstraksi KK / Akta)</p>
                       <div className="grid grid-cols-2 gap-2">
@@ -658,7 +591,6 @@ export default function SplitScreenVerifyPage({
                       </div>
                     </div>
 
-                    {/* Pilar 4: Keaktifan Daftar Hadir */}
                     <div
                       className={`rounded-xl border p-3 text-xs ${
                         currentStudent.attendance_pct !== null && currentStudent.attendance_pct < minAttPct
@@ -669,7 +601,9 @@ export default function SplitScreenVerifyPage({
                       <div className="flex items-center justify-between">
                         <span className="font-bold">Keaktifan Belajar (Daftar Hadir)</span>
                         <span className="text-sm font-extrabold">
-                          {currentStudent.attendance_pct !== null ? `${currentStudent.attendance_pct}%` : 'Belum dicek'}
+                          {currentStudent.attendance_pct !== null
+                            ? `${currentStudent.attendance_pct}%`
+                            : 'Belum dicek'}
                         </span>
                       </div>
                       <p className="mt-1 text-[11px] opacity-80">
@@ -680,7 +614,6 @@ export default function SplitScreenVerifyPage({
                       </p>
                     </div>
 
-                    {/* Opsi Dokumen Pengganti Sah (Warga Belajar Dewasa / SKPI) */}
                     <div className="rounded-xl border border-slate-200 p-3 space-y-2 text-xs">
                       <p className="font-bold text-slate-800">Penanda Dokumen Pengganti Sah (Audit Khusus)</p>
                       <label className="flex items-center gap-2 text-slate-700">
@@ -703,10 +636,9 @@ export default function SplitScreenVerifyPage({
                       </label>
                     </div>
 
-                    {/* Catatan Verifikator */}
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">
-                        Catatan Verifikator Dinas (Tersimpan di Audit Trail)
+                        Catatan Verifikator Dinas (Audit Trail)
                       </label>
                       <textarea
                         rows={2}
@@ -718,7 +650,6 @@ export default function SplitScreenVerifyPage({
                     </div>
                   </div>
 
-                  {/* Action Footer (1 Klik / Shortcut) */}
                   <div className="grid grid-cols-3 gap-2 border-t border-slate-200 bg-slate-50 p-3">
                     <button
                       type="button"
@@ -849,7 +780,7 @@ export default function SplitScreenVerifyPage({
               required
               value={tmsReason}
               onChange={(e) => setTmsReason(e.target.value)}
-              placeholder="Wajib isi alasan penolakan untuk lampiran Berita Acara & Audit (misal: Siswa tidak aktif / kehadiran 0%, NIK ganda terdaftar di PKBM lain)..."
+              placeholder="Wajib isi alasan penolakan untuk lampiran Berita Acara & Audit..."
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-rose-500"
             />
             <div className="flex justify-end gap-2">
@@ -927,6 +858,8 @@ export default function SplitScreenVerifyPage({
           </div>
         </div>
       )}
+
+      <JemprotFooter />
     </div>
   );
 }

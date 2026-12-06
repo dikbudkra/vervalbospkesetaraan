@@ -25,6 +25,7 @@ export default function AdminReportsPage() {
   const [pkbms, setPkbms] = useState<PkbmOption[]>([]);
   const [selectedPkbmId, setSelectedPkbmId] = useState('ALL');
   const [period, setPeriod] = useState('');
+  const [storageMode, setStorageMode] = useState('');
   const [students, setStudents] = useState<Student[]>([]);
   const [docs, setDocs] = useState<StudentDocument[]>([]);
   const [savingPdf, setSavingPdf] = useState(false);
@@ -40,6 +41,7 @@ export default function AdminReportsPage() {
       const ov = await ovRes.json();
       setPkbms(ov.pkbmStats || []);
       setPeriod(ov.activePeriod || '');
+      setStorageMode(ov.storageMode || '');
 
       const stRes = await fetch('/api/students');
       const st = await stRes.json();
@@ -207,9 +209,9 @@ export default function AdminReportsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AdminNav activePeriod={period} />
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="flex min-h-screen flex-col bg-slate-50">
+      <AdminNav storageMode={storageMode} activePeriod={period} />
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
         {toast && (
           <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900">
             <CheckCircle2 className="h-4 w-4 text-emerald-700" /> {toast}

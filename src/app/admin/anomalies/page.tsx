@@ -15,6 +15,7 @@ export default function AdminAnomaliesPage() {
   const [loading, setLoading] = useState(true);
   const [anomalies, setAnomalies] = useState<GlobalAnomalyItem[]>([]);
   const [period, setPeriod] = useState('');
+  const [storageMode, setStorageMode] = useState('');
 
   useEffect(() => {
     fetch('/api/admin/overview')
@@ -29,6 +30,7 @@ export default function AdminAnomaliesPage() {
         if (json) {
           setAnomalies(json.globalAnomalies || []);
           setPeriod(json.activePeriod || '');
+          setStorageMode(json.storageMode || '');
         }
       })
       .finally(() => setLoading(false));
@@ -41,9 +43,9 @@ export default function AdminAnomaliesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AdminNav activePeriod={period} />
-      <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
+    <div className="flex min-h-screen flex-col bg-slate-50">
+      <AdminNav storageMode={storageMode} activePeriod={period} />
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6">
         <div className="rounded-2xl border border-rose-200 bg-gradient-to-r from-rose-50 to-white p-5">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-600 text-white">

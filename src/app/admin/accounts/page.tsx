@@ -34,6 +34,8 @@ interface AccountRow {
 export default function AdminAccountsPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [storageMode, setStorageMode] = useState('');
+  const [activePeriod, setActivePeriod] = useState('');
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState('');
@@ -58,6 +60,8 @@ export default function AdminAccountsPage() {
       }
       const json = await res.json();
       setAccounts(json.accounts || []);
+      setStorageMode(json.storageMode || '');
+      setActivePeriod(json.activePeriod || '');
     } finally {
       setLoading(false);
     }
@@ -148,9 +152,9 @@ export default function AdminAccountsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AdminNav />
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="flex min-h-screen flex-col bg-slate-50">
+      <AdminNav storageMode={storageMode} activePeriod={activePeriod} />
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
         {toast && (
           <motion.div
             initial={{ opacity: 0, y: -6 }}

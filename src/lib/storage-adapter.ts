@@ -166,6 +166,25 @@ function parseJsonSafe<T>(val: unknown, fallback: T): T {
   }
 }
 
+/**
+ * Google Sheets sering mengubah string `YYYY-MM-DD` menjadi objek Date ISO UTC
+ * (misal `2009-08-12` menjadi `2009-08-11T17:00:00.000Z` di zona WIB).
+ * Fungsi ini menormalkannya kembali ke `YYYY-MM-DD` (Asia/Jakarta).
+ */
+export function normalizeDateOnly(val: unknown): string {
+  const raw = String(val || '').trim();
+  if (!raw) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(raw)) {
+    const dt = new Date(raw);
+    if (!Number.isNaN(dt.getTime())) {
+      const jakarta = new Date(dt.getTime() + 7 * 60 * 60 * 1000);
+      return jakarta.toISOString().slice(0, 10);
+    }
+  }
+  return raw;
+}
+
 async function callGas(payload: Record<string, unknown>) {
   const url = process.env.GAS_WEBAPP_URL!;
   const secret = process.env.GAS_SECRET_KEY || 'bosp-kesetaraan-secret-2026';
@@ -220,7 +239,7 @@ export async function readDatabase(): Promise<DatabaseState> {
         nik: String(r.nik || ''),
         no_kk: String(r.no_kk || ''),
         tempat_lahir: String(r.tempat_lahir || ''),
-        tanggal_lahir: String(r.tanggal_lahir || ''),
+        tanggal_lahir: normalizeDateOnly(r.tanggal_lahir),
         jenis_kelamin: (String(r.jenis_kelamin || '') as 'L' | 'P' | ''),
         nama_ibu: String(r.nama_ibu || ''),
         alamat_singkat: String(r.alamat_singkat || ''),

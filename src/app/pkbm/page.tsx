@@ -20,6 +20,8 @@ import {
   Trash2,
   Loader2,
   FolderOpen,
+  Settings,
+  ChevronDown,
 } from 'lucide-react';
 import {
   ALL_DOC_TYPES,
@@ -61,6 +63,7 @@ export default function PkbmDashboardPage() {
   const [search, setSearch] = useState('');
   const [showImportModal, setShowImportModal] = useState(false);
   const [showBulkPanel, setShowBulkPanel] = useState(true);
+  const [showSettingsMenu, setShowSettingsMenu] = useState(false);
 
   const [aiRunning, setAiRunning] = useState(false);
   const [aiProgress, setAiProgress] = useState<{ current: number; total: number; currentName: string } | null>(null);
@@ -261,16 +264,31 @@ export default function PkbmDashboardPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/pkbm/change-password"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <KeyRound className="h-3.5 w-3.5" />
-              Ganti Password
-            </Link>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowSettingsMenu((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <Settings className="h-3.5 w-3.5 text-blue-700" />
+                Pengaturan
+                <ChevronDown className={`h-3.5 w-3.5 transition ${showSettingsMenu ? 'rotate-180' : ''}`} />
+              </button>
+              {showSettingsMenu && (
+                <div className="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl z-40">
+                  <Link
+                    href="/pkbm/change-password"
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <KeyRound className="h-3.5 w-3.5 text-amber-600" />
+                    Ganti Password Akun
+                  </Link>
+                </div>
+              )}
+            </div>
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
             >
               <LogOut className="h-3.5 w-3.5" />
               Keluar

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
-import { readDatabase, writeDatabase } from '@/lib/storage-adapter';
+import { isGasConfigured, readDatabase, writeDatabase } from '@/lib/storage-adapter';
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -38,6 +38,7 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     ok: true,
+    storageMode: isGasConfigured() ? 'GOOGLE_APPS_SCRIPT' : 'LOCAL_FALLBACK',
     period: activePeriod,
     settings: db.app_settings,
     pkbm: pkbmAccount

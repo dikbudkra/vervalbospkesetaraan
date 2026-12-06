@@ -148,10 +148,10 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-slate-50">
       <AdminNav storageMode={data?.storageMode} activePeriod={data?.activePeriod} />
 
-      <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 space-y-6 px-4 py-6 sm:px-6">
         {toast && (
           <motion.div
             initial={{ opacity: 0, y: -6 }}
