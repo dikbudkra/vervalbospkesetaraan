@@ -165,16 +165,16 @@ export default function LoginPage() {
             <h3 className="text-xl font-bold text-slate-900">
               {role === 'PKBM' ? 'Masuk Portal PKBM / SKB' : 'Masuk Verifikator PUD DIKMAS'}
             </h3>
-            <p className="mt-1 text-xs text-slate-500">
-              {role === 'PKBM'
-                ? 'Gunakan Nama PKBM sebagai username dan NPSN sebagai password pertama.'
-                : 'Masuk menggunakan akun Admin / Verifikator Dinas Pendidikan.'}
-            </p>
+            {role === 'ADMIN' && (
+              <p className="mt-1 text-xs text-slate-500">
+                Masuk menggunakan akun Admin / Verifikator Dinas Pendidikan.
+              </p>
+            )}
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  {role === 'PKBM' ? 'Nama PKBM (Username)' : 'Username Admin'}
+                  {role === 'PKBM' ? 'Username' : 'Username Admin'}
                 </label>
                 <div className="relative">
                   <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -183,7 +183,7 @@ export default function LoginPage() {
                     required
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder={role === 'PKBM' ? 'Contoh: PKBM Harapan Bangsa' : 'admin'}
+                    placeholder={role === 'PKBM' ? 'Username' : 'admin'}
                     className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
                   />
                 </div>
@@ -191,7 +191,7 @@ export default function LoginPage() {
 
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  {role === 'PKBM' ? 'Password (Default: NPSN)' : 'Password Admin'}
+                  {role === 'PKBM' ? 'Password' : 'Password Admin'}
                 </label>
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

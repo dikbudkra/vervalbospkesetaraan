@@ -297,7 +297,7 @@ export default function AdminDashboardPage() {
                     </div>
                     <div>
                       <p className="text-xs font-extrabold tracking-wide text-slate-900">
-                        R.A.D.I.T. <span className="font-semibold text-blue-700">({data.keyPool.model})</span>
+                        R.A.D.I.T.
                       </p>
                       <p className="text-[10px] font-medium text-slate-500">
                         Robot Asisten Data dan Informasi Terpusat
