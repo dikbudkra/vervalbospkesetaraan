@@ -10,8 +10,8 @@ export function JemprotFooter({ dark = false }: { dark?: boolean }) {
     <footer
       className={`w-full border-t py-4 text-center text-xs ${
         dark
-          ? 'border-white/10 bg-slate-950/50 text-slate-400'
-          : 'border-slate-200/80 bg-white/80 text-slate-500'
+          ? 'border-white/10 bg-slate-950 text-slate-400'
+          : 'border-slate-200/80 bg-white text-slate-500'
       }`}
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-1.5 px-4">

@@ -48,7 +48,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-blue-950 via-slate-900 to-slate-950">
+    <div
+      className="flex min-h-screen flex-col justify-between bg-slate-950 bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900"
+      style={{ backgroundImage: 'radial-gradient(ellipse at top left, #1e3a8a 0%, #0f172a 48%, #020617 100%)' }}
+    >
       <div className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="mx-auto grid w-full max-w-5xl grid-cols-1 items-center gap-8 lg:grid-cols-12">
           {/* Kiri: Identitas Resmi Bidang PAUD & DIKMAS Kab. Karanganyar */}
