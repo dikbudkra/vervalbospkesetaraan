@@ -47,15 +47,26 @@ export async function POST(req: Request) {
   for (const student of targetStudents) {
     const individualDocs = db.student_documents.filter((d) => d.student_id === student.id);
     const attachments: AttachedDocumentPayload[] = [];
+    const loadedFileCache = new Map<string, { mimeType: string; base64: string; fileName: string }>();
 
     for (const doc of individualDocs) {
-      const loaded = await loadUploadedFile(doc.gdrive_file_id);
-      if (loaded) {
+      if (!doc.gdrive_file_id) continue;
+      let loadedData = loadedFileCache.get(doc.gdrive_file_id);
+      if (!loadedData) {
+        const loaded = await loadUploadedFile(doc.gdrive_file_id);
+        if (loaded) {
+          loadedData = {
+            mimeType: loaded.mimeType,
+            base64: loaded.buffer.toString('base64'),
+            fileName: loaded.fileName,
+          };
+          loadedFileCache.set(doc.gdrive_file_id, loadedData);
+        }
+      }
+      if (loadedData) {
         attachments.push({
           docType: doc.doc_type,
-          mimeType: loaded.mimeType,
-          base64: loaded.buffer.toString('base64'),
-          fileName: loaded.fileName,
+          ...loadedData,
         });
       }
     }
@@ -76,6 +87,11 @@ export async function POST(req: Request) {
           }
         }
       }
+    }
+
+    // Hemat token: jika siswa belum punya berkas sama sekali, lewati
+    if (attachments.length === 0) {
+      continue;
     }
 
     const aiResult = await analyzeStudentDocumentsWithAI(student, attachments, minAttendance);

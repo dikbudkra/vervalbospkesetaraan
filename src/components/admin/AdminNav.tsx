@@ -10,7 +10,7 @@ import {
   Radar,
   FileBarChart2,
   LogOut,
-  Settings,
+  Menu,
   ChevronDown,
 } from 'lucide-react';
 import { LOGO_KARANGANYAR_URL } from '@/components/ui/JemprotFooter';
@@ -69,7 +69,7 @@ export function AdminNav({
           </div>
           <div>
             <p className="text-sm font-bold text-slate-900 leading-tight">
-              Verval BOSP Kesetaraan — Bidang PAUD &amp; DIKMAS
+              Sistem Verval BOSP Kesetaraan — Bidang PUD DIKMAS
             </p>
             <p className="text-[11px] text-slate-500">
               Disdikbud Kab. Karanganyar • Periode: <strong>{activePeriod || '2026_Tahap_1'}</strong>
@@ -90,7 +90,7 @@ export function AdminNav({
           </div>
         </Link>
 
-        {/* Kanan: 1 Tombol Setting/Menu + Tombol Keluar selalu terlihat */}
+        {/* Kanan: 1 Tombol Menu + Tombol Keluar selalu terlihat */}
         <div className="flex items-center gap-2">
           <div ref={dropdownRef} className="relative">
             <button
@@ -98,9 +98,8 @@ export function AdminNav({
               onClick={() => setMenuOpen((o) => !o)}
               className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition hover:border-blue-400 hover:bg-slate-50"
             >
-              <Settings className="h-4 w-4 text-blue-700" />
-              <span className="hidden sm:inline">{currentItem.label}</span>
-              <span className="sm:hidden">Menu</span>
+              <Menu className="h-4 w-4 text-blue-700" />
+              <span>Menu</span>
               <ChevronDown className={`h-3.5 w-3.5 text-slate-500 transition ${menuOpen ? 'rotate-180' : ''}`} />
             </button>
 

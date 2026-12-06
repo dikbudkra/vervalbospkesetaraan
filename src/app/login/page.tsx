@@ -84,7 +84,7 @@ export default function LoginPage() {
                 </h2>
                 <div className="pt-0.5">
                   <span className="inline-flex items-center rounded-full border border-sky-400/40 bg-sky-500/20 px-3.5 py-1 text-xs font-bold tracking-wide text-sky-100 shadow-xs">
-                    Bidang PAUD &amp; DIKMAS
+                    Bidang PUD DIKMAS
                   </span>
                 </div>
               </div>
@@ -94,7 +94,7 @@ export default function LoginPage() {
               <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
                 Sistem Verval{' '}
                 <span className="bg-gradient-to-r from-sky-300 to-emerald-300 bg-clip-text text-transparent">
-                  BOSP Kesetaraan PKBM
+                  BOSP Kesetaraan
                 </span>
               </h1>
               <p className="max-w-2xl text-sm leading-relaxed text-slate-300">
@@ -116,16 +116,9 @@ export default function LoginPage() {
                   <CheckCircle2 className="h-4 w-4" /> AI &amp; Audit Terpadu
                 </div>
                 <p className="mt-1.5 text-slate-300/90 leading-relaxed">
-                  Import Excel 5 kolom, Bulk Drag &amp; Drop, Radar Anomali Lintas PKBM &amp; Berita Acara PDF.
+                  Import Excel 5 kolom, Bulk Drag &amp; Drop, Radar Anomali Lintas Lembaga &amp; Berita Acara PDF.
                 </p>
               </div>
-            </div>
-
-            <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 p-4 text-xs text-amber-100">
-              <p className="font-bold text-amber-300">Panduan Login Awal Operator PKBM:</p>
-              <p className="mt-1 text-amber-100/90">
-                Username = <code className="rounded bg-black/35 px-1.5 py-0.5 font-semibold">Nama PKBM</code> • Password awal = <code className="rounded bg-black/35 px-1.5 py-0.5 font-semibold">NPSN</code> (Contoh: <code className="rounded bg-black/35 px-1.5 py-0.5">PKBM Harapan Bangsa</code> / <code className="rounded bg-black/35 px-1.5 py-0.5">P9980123</code>).
-              </p>
             </div>
           </motion.div>
 
@@ -170,7 +163,7 @@ export default function LoginPage() {
             </div>
 
             <h3 className="text-xl font-bold text-slate-900">
-              {role === 'PKBM' ? 'Masuk Portal PKBM' : 'Masuk Verifikator PAUD & DIKMAS'}
+              {role === 'PKBM' ? 'Masuk Portal PKBM / SKB' : 'Masuk Verifikator PUD DIKMAS'}
             </h3>
             <p className="mt-1 text-xs text-slate-500">
               {role === 'PKBM'

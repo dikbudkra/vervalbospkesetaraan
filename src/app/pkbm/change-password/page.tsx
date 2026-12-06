@@ -3,11 +3,13 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { KeyRound, ShieldAlert, CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { KeyRound, ShieldAlert, CheckCircle2, AlertCircle, Eye, EyeOff, User, Phone } from 'lucide-react';
 import { JemprotFooter, LOGO_KARANGANYAR_URL } from '@/components/ui/JemprotFooter';
 
 export default function ChangePasswordPage() {
   const router = useRouter();
+  const [namaOperator, setNamaOperator] = useState('');
+  const [waOperator, setWaOperator] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -29,11 +31,16 @@ export default function ChangePasswordPage() {
       const res = await fetch('/api/auth/change-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentPassword, newPassword }),
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+          namaOperator,
+          waOperator,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Gagal mengganti password.');
+        setError(data.error || 'Gagal menyimpan data & password.');
         return;
       }
       router.push('/pkbm');
@@ -47,7 +54,7 @@ export default function ChangePasswordPage() {
 
   return (
     <div className="flex min-h-screen flex-col justify-between bg-slate-100">
-      <div className="flex flex-1 items-center justify-center px-4 py-10">
+      <div className="flex flex-1 items-center justify-center px-4 py-8">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -63,16 +70,16 @@ export default function ChangePasswordPage() {
               <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">
                 Disdikbud Kab. Karanganyar
               </p>
-              <p className="text-xs font-semibold text-slate-600">Bidang PAUD &amp; DIKMAS</p>
+              <p className="text-xs font-semibold text-slate-600">Bidang PUD DIKMAS</p>
             </div>
           </div>
 
           <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
             <KeyRound className="h-5 w-5" />
           </div>
-          <h1 className="text-xl font-bold text-slate-900">Ganti Password Pertama Kali</h1>
+          <h1 className="text-xl font-bold text-slate-900">Lengkapi Data Operator &amp; Ganti Password</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            Demi keamanan data kependudukan siswa PKBM, Anda wajib mengganti password bawaan (NPSN) dengan password baru sebelum melanjutkan.
+            Demi keamanan dan koordinasi pengiriman link revisi BOSP, lengkapi data Operator PKBM/SKB dan ganti password bawaan (NPSN) dengan password baru.
           </p>
 
           <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
@@ -80,7 +87,37 @@ export default function ChangePasswordPage() {
             <span>Jika suatu saat lupa password baru, hubungi Admin Dinas untuk mereset kembali ke NPSN.</span>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">Nama Lengkap Operator PKBM / SKB</label>
+              <div className="relative">
+                <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  required
+                  value={namaOperator}
+                  onChange={(e) => setNamaOperator(e.target.value)}
+                  placeholder="Contoh: Agus Setiawan"
+                  className="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">Nomor WhatsApp Operator Aktif</label>
+              <div className="relative">
+                <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="tel"
+                  required
+                  value={waOperator}
+                  onChange={(e) => setWaOperator(e.target.value)}
+                  placeholder="Contoh: 081234567890"
+                  className="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3 text-sm font-mono outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
+                />
+              </div>
+            </div>
+
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">Password Saat Ini (NPSN)</label>
               <div className="relative">
@@ -159,7 +196,7 @@ export default function ChangePasswordPage() {
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60"
             >
               <CheckCircle2 className="h-4 w-4" />
-              {loading ? 'Menyimpan...' : 'Simpan Password & Masuk Portal PKBM'}
+              {loading ? 'Menyimpan...' : 'Simpan Data & Masuk Portal PKBM'}
             </button>
           </form>
         </motion.div>

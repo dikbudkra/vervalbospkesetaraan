@@ -8,13 +8,28 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const body = (await req.json()) as { currentPassword?: string; newPassword?: string };
+  const body = (await req.json()) as {
+    currentPassword?: string;
+    newPassword?: string;
+    namaOperator?: string;
+    waOperator?: string;
+  };
   const currentPassword = (body.currentPassword || '').trim();
   const newPassword = (body.newPassword || '').trim();
+  const namaOperator = (body.namaOperator || '').trim();
+  const waOperator = (body.waOperator || '').replace(/\D/g, '').trim();
 
   if (newPassword.length < 6) {
     return NextResponse.json({ error: 'Password baru minimal 6 karakter.' }, { status: 400 });
   }
+  if (!namaOperator) {
+    return NextResponse.json({ error: 'Nama Operator PKBM/SKB wajib diisi.' }, { status: 400 });
+  }
+  if (waOperator.length < 9) {
+    return NextResponse.json({ error: 'Nomor WhatsApp Operator wajib diisi dengan benar (contoh: 0812xxx / 62812xxx).' }, { status: 400 });
+  }
+
+  const normalizedWa = waOperator.startsWith('0') ? `62${waOperator.slice(1)}` : waOperator;
 
   const db = await readDatabase();
   const idx = db.pkbm_accounts.findIndex((a) => a.id === session.pkbmId);
@@ -36,8 +51,10 @@ export async function POST(req: Request) {
   db.pkbm_accounts[idx] = {
     ...account,
     password_hash: hashPassword(newPassword),
-    display_initial_password: '', // Rahasia setelah diganti mandiri oleh PKBM
+    display_initial_password: '',
     must_change_password: false,
+    nama_operator: namaOperator,
+    wa_operator: normalizedWa,
     updated_at: new Date().toISOString(),
   };
 

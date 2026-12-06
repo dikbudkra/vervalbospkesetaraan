@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
-import type { DatabaseState } from '@/types/bosp';
+import type { DatabaseState, PkbmAccount, Student, StudentDocument, VerificationLog } from '@/types/bosp';
 import { hashPassword } from './auth';
 
 const LOCAL_DATA_DIR = path.join(process.cwd(), 'local_data');
@@ -13,137 +13,9 @@ export function isGasConfigured(): boolean {
 }
 
 function createInitialSeedState(): DatabaseState {
-  const now = new Date().toISOString();
-  const pkbm1Id = 'pkbm-harapan-bangsa';
-  const pkbm2Id = 'pkbm-tunas-mandiri';
-
   return {
-    pkbm_accounts: [
-      {
-        id: pkbm1Id,
-        nama_pkbm: 'PKBM Harapan Bangsa',
-        username: 'PKBM Harapan Bangsa',
-        npsn: 'P9980123',
-        password_hash: hashPassword('P9980123'),
-        display_initial_password: 'P9980123',
-        must_change_password: true,
-        kecamatan: 'Karanganyar',
-        wa_operator: '6281234567890',
-        is_locked: false,
-        updated_at: now,
-      },
-      {
-        id: pkbm2Id,
-        nama_pkbm: 'PKBM Tunas Mandiri',
-        username: 'PKBM Tunas Mandiri',
-        npsn: 'P9980456',
-        password_hash: hashPassword('P9980456'),
-        display_initial_password: 'P9980456',
-        must_change_password: true,
-        kecamatan: 'Jaten',
-        wa_operator: '6281298765432',
-        is_locked: false,
-        updated_at: now,
-      },
-    ],
-    students: [
-      {
-        id: 'stu-001',
-        pkbm_id: pkbm1Id,
-        period: '2026_Tahap_1',
-        paket: 'C',
-        tingkat: 'Kelas 12',
-        rombel: 'C-12A',
-        nama: 'Budi Santoso',
-        nisn: '0061234501',
-        nik: '3313081505060001',
-        no_kk: '3313080101100001',
-        tempat_lahir: 'KARANGANYAR',
-        tanggal_lahir: '2006-05-15',
-        jenis_kelamin: 'L',
-        nama_ibu: 'SITI AMINAH',
-        alamat_singkat: 'Desa Bejen, Kec. Karanganyar',
-        bosp_status: 'READY_TO_VERIFY',
-        attendance_pct: 88,
-        substitute_docs: {},
-        ai_result: null,
-        anomaly_flags: [],
-        verifier_notes: '',
-        updated_at: now,
-      },
-      {
-        id: 'stu-002',
-        pkbm_id: pkbm1Id,
-        period: '2026_Tahap_1',
-        paket: 'B',
-        tingkat: 'Kelas 9',
-        rombel: 'B-9A',
-        nama: 'Dewi Lestari',
-        nisn: '0095544332',
-        nik: '3313085208090002',
-        no_kk: '3313080203120004',
-        tempat_lahir: 'KARANGANYAR',
-        tanggal_lahir: '2009-08-12',
-        jenis_kelamin: 'P',
-        nama_ibu: 'SRI WAHYUNI',
-        alamat_singkat: 'Kel. Cangakan, Kec. Karanganyar',
-        bosp_status: 'READY_TO_VERIFY',
-        attendance_pct: 35,
-        substitute_docs: {},
-        ai_result: null,
-        anomaly_flags: ['Kehadiran terdeteksi 35%, di bawah ambang batas minimal BOSP (50%).'],
-        verifier_notes: '',
-        updated_at: now,
-      },
-      {
-        id: 'stu-003',
-        pkbm_id: pkbm1Id,
-        period: '2026_Tahap_1',
-        paket: 'A',
-        tingkat: 'Kelas 6',
-        rombel: 'A-6A',
-        nama: 'Ahmad Fauzi',
-        nisn: '0139988771',
-        nik: '',
-        no_kk: '',
-        tempat_lahir: '',
-        tanggal_lahir: '',
-        jenis_kelamin: '',
-        nama_ibu: '',
-        alamat_singkat: '',
-        bosp_status: 'DRAFT',
-        attendance_pct: null,
-        substitute_docs: {},
-        ai_result: null,
-        anomaly_flags: [],
-        verifier_notes: '',
-        updated_at: now,
-      },
-      {
-        id: 'stu-004',
-        pkbm_id: pkbm2Id,
-        period: '2026_Tahap_1',
-        paket: 'C',
-        tingkat: 'Kelas 12',
-        rombel: 'C-12B',
-        nama: 'Budi Santoso',
-        nisn: '0061234501',
-        nik: '3313081505060001',
-        no_kk: '3313080101100001',
-        tempat_lahir: 'KARANGANYAR',
-        tanggal_lahir: '2006-05-15',
-        jenis_kelamin: 'L',
-        nama_ibu: 'SITI AMINAH',
-        alamat_singkat: 'Desa Jaten, Kec. Jaten',
-        bosp_status: 'READY_TO_VERIFY',
-        attendance_pct: 75,
-        substitute_docs: {},
-        ai_result: null,
-        anomaly_flags: ['Terindikasi NIK & NISN sama dengan siswa di PKBM lain (Cek Radar Anomali).'],
-        verifier_notes: '',
-        updated_at: now,
-      },
-    ],
+    pkbm_accounts: [],
+    students: [],
     student_documents: [],
     collective_documents: [],
     revision_batches: [],
@@ -201,6 +73,64 @@ async function callGas(payload: Record<string, unknown>) {
   return json;
 }
 
+function mapStudentToGasRow(s: Student) {
+  return {
+    id: s.id,
+    id_pkbm: s.pkbm_id,
+    periode: s.period,
+    paket: s.paket,
+    tingkat: s.tingkat,
+    rombel: s.rombel,
+    nama: s.nama,
+    nisn: s.nisn,
+    nik: s.nik,
+    no_kk: s.no_kk,
+    tempat_lahir: s.tempat_lahir,
+    tanggal_lahir: s.tanggal_lahir,
+    jenis_kelamin: s.jenis_kelamin,
+    nama_ibu: s.nama_ibu,
+    alamat_singkat: s.alamat_singkat,
+    status_bosp: s.bosp_status,
+    persentase_hadir: s.attendance_pct === null ? '' : s.attendance_pct,
+    dokumen_pengganti_json: JSON.stringify(s.substitute_docs || {}),
+    hasil_ai_json: s.ai_result ? JSON.stringify(s.ai_result) : '',
+    bendera_anomali_json: JSON.stringify(s.anomaly_flags || []),
+    catatan_verifikator: s.verifier_notes,
+    diperbarui_pada: s.updated_at,
+  };
+}
+
+function mapDocToGasRow(d: StudentDocument) {
+  return {
+    id: d.id,
+    id_siswa: d.student_id,
+    id_pkbm: d.pkbm_id,
+    jenis_berkas: d.doc_type,
+    mode_unggah: d.upload_mode,
+    nama_file: d.file_name,
+    tipe_mime: d.mime_type,
+    hash_file: d.file_hash,
+    id_file_drive: d.gdrive_file_id,
+    status_verifikasi: d.verification_status,
+    alasan_tolak: d.rejection_reason,
+    label_pengganti: d.substitute_label,
+    diperbarui_pada: d.updated_at,
+  };
+}
+
+function mapLogToGasRow(l: VerificationLog) {
+  return {
+    id: l.id,
+    id_siswa: l.student_id,
+    id_pkbm: l.pkbm_id,
+    verifikator: l.verifier_username,
+    status_sebelumnya: l.prev_status,
+    status_baru: l.new_status,
+    catatan: l.notes,
+    dibuat_pada: l.created_at,
+  };
+}
+
 export async function readDatabase(): Promise<DatabaseState> {
   if (isGasConfigured()) {
     const res = await callGas({ action: 'getState' });
@@ -213,20 +143,74 @@ export async function readDatabase(): Promise<DatabaseState> {
       [activePeriod, '2026_Tahap_2', '2027_Tahap_1']
     );
 
+    const akunRows: PkbmAccount[] = (raw.Akun_PKBM || []).map((r: Record<string, unknown>) => ({
+      id: String(r.id),
+      nama_pkbm: String(r.nama_pkbm),
+      username: String(r.username),
+      npsn: String(r.npsn),
+      password_hash: String(r.hash_password || ''),
+      display_initial_password: String(r.password_awal_tampil || ''),
+      must_change_password: r.wajib_ganti_password === true || String(r.wajib_ganti_password) === 'true',
+      kecamatan: String(r.kecamatan || ''),
+      nama_operator: String(r.nama_operator || ''),
+      wa_operator: String(r.wa_operator || ''),
+      is_locked: r.dikunci === true || String(r.dikunci) === 'true',
+      updated_at: String(r.diperbarui_pada || ''),
+    }));
+
+    // Gabungkan Master PKBM (kolom: Nama PKBM, NPSN, Username) dengan Akun_PKBM
+    const masterRows = (raw['Master PKBM'] || []) as Array<Record<string, unknown>>;
+    const mergedAccounts: PkbmAccount[] = [];
+    const matchedAkunIds = new Set<string>();
+
+    for (const m of masterRows) {
+      const namaPkbm = String(m['Nama PKBM'] ?? m.nama_pkbm ?? '').trim();
+      const npsn = String(m['NPSN'] ?? m.npsn ?? '').trim();
+      const username = String(m['Username'] ?? m.username ?? namaPkbm).trim();
+      if (!namaPkbm || !npsn) continue;
+
+      const existing = akunRows.find(
+        (a) =>
+          a.npsn.toLowerCase() === npsn.toLowerCase() ||
+          a.username.toLowerCase() === username.toLowerCase()
+      );
+
+      if (existing) {
+        matchedAkunIds.add(existing.id);
+        mergedAccounts.push({
+          ...existing,
+          nama_pkbm: namaPkbm,
+          username,
+          npsn,
+        });
+      } else {
+        const cleanSlug = npsn.toLowerCase().replace(/[^a-z0-9]/g, '');
+        mergedAccounts.push({
+          id: `pkbm-${cleanSlug}`,
+          nama_pkbm: namaPkbm,
+          username,
+          npsn,
+          password_hash: hashPassword(npsn),
+          display_initial_password: npsn,
+          must_change_password: true,
+          kecamatan: '',
+          nama_operator: '',
+          wa_operator: '',
+          is_locked: false,
+          updated_at: new Date().toISOString(),
+        });
+      }
+    }
+
+    // Tambahkan akun dari Akun_PKBM yang mungkin dibuat langsung dari Admin UI
+    for (const a of akunRows) {
+      if (!matchedAkunIds.has(a.id)) {
+        mergedAccounts.push(a);
+      }
+    }
+
     const state: DatabaseState = {
-      pkbm_accounts: (raw.Akun_PKBM || []).map((r: Record<string, unknown>) => ({
-        id: String(r.id),
-        nama_pkbm: String(r.nama_pkbm),
-        username: String(r.username),
-        npsn: String(r.npsn),
-        password_hash: String(r.hash_password || ''),
-        display_initial_password: String(r.password_awal_tampil || ''),
-        must_change_password: r.wajib_ganti_password === true || String(r.wajib_ganti_password) === 'true',
-        kecamatan: String(r.kecamatan || ''),
-        wa_operator: String(r.wa_operator || ''),
-        is_locked: r.dikunci === true || String(r.dikunci) === 'true',
-        updated_at: String(r.diperbarui_pada || ''),
-      })),
+      pkbm_accounts: mergedAccounts,
       students: (raw.Data_Siswa || []).map((r: Record<string, unknown>) => ({
         id: String(r.id),
         pkbm_id: String(r.id_pkbm),
@@ -259,7 +243,7 @@ export async function readDatabase(): Promise<DatabaseState> {
         student_id: String(r.id_siswa),
         pkbm_id: String(r.id_pkbm),
         doc_type: String(r.jenis_berkas) as DatabaseState['student_documents'][number]['doc_type'],
-        upload_mode: (String(r.mode_unggah || 'PER_SISWA') as 'PER_SISWA' | 'KOLEKTIF'),
+        upload_mode: (String(r.mode_unggah || 'PER_SISWA') as StudentDocument['upload_mode']),
         file_name: String(r.nama_file || ''),
         mime_type: String(r.tipe_mime || 'image/jpeg'),
         file_hash: String(r.hash_file || ''),
@@ -330,6 +314,11 @@ export async function writeDatabase(state: DatabaseState): Promise<void> {
     await callGas({
       action: 'saveState',
       data: {
+        'Master PKBM': state.pkbm_accounts.map((a) => ({
+          'Nama PKBM': a.nama_pkbm,
+          NPSN: a.npsn,
+          Username: a.username,
+        })),
         Akun_PKBM: state.pkbm_accounts.map((a) => ({
           id: a.id,
           nama_pkbm: a.nama_pkbm,
@@ -339,49 +328,13 @@ export async function writeDatabase(state: DatabaseState): Promise<void> {
           password_awal_tampil: a.display_initial_password,
           wajib_ganti_password: a.must_change_password,
           kecamatan: a.kecamatan,
+          nama_operator: a.nama_operator || '',
           wa_operator: a.wa_operator,
           dikunci: a.is_locked,
           diperbarui_pada: a.updated_at,
         })),
-        Data_Siswa: state.students.map((s) => ({
-          id: s.id,
-          id_pkbm: s.pkbm_id,
-          periode: s.period,
-          paket: s.paket,
-          tingkat: s.tingkat,
-          rombel: s.rombel,
-          nama: s.nama,
-          nisn: s.nisn,
-          nik: s.nik,
-          no_kk: s.no_kk,
-          tempat_lahir: s.tempat_lahir,
-          tanggal_lahir: s.tanggal_lahir,
-          jenis_kelamin: s.jenis_kelamin,
-          nama_ibu: s.nama_ibu,
-          alamat_singkat: s.alamat_singkat,
-          status_bosp: s.bosp_status,
-          persentase_hadir: s.attendance_pct === null ? '' : s.attendance_pct,
-          dokumen_pengganti_json: JSON.stringify(s.substitute_docs || {}),
-          hasil_ai_json: s.ai_result ? JSON.stringify(s.ai_result) : '',
-          bendera_anomali_json: JSON.stringify(s.anomaly_flags || []),
-          catatan_verifikator: s.verifier_notes,
-          diperbarui_pada: s.updated_at,
-        })),
-        Berkas_Siswa: state.student_documents.map((d) => ({
-          id: d.id,
-          id_siswa: d.student_id,
-          id_pkbm: d.pkbm_id,
-          jenis_berkas: d.doc_type,
-          mode_unggah: d.upload_mode,
-          nama_file: d.file_name,
-          tipe_mime: d.mime_type,
-          hash_file: d.file_hash,
-          id_file_drive: d.gdrive_file_id,
-          status_verifikasi: d.verification_status,
-          alasan_tolak: d.rejection_reason,
-          label_pengganti: d.substitute_label,
-          diperbarui_pada: d.updated_at,
-        })),
+        Data_Siswa: state.students.map(mapStudentToGasRow),
+        Berkas_Siswa: state.student_documents.map(mapDocToGasRow),
         Berkas_Kolektif: state.collective_documents.map((c) => ({
           id: c.id,
           id_pkbm: c.pkbm_id,
@@ -407,16 +360,7 @@ export async function writeDatabase(state: DatabaseState): Promise<void> {
           status: b.status,
           daftar_id_siswa_json: JSON.stringify(b.student_ids || []),
         })),
-        Log_Verifikasi: state.verification_logs.map((l) => ({
-          id: l.id,
-          id_siswa: l.student_id,
-          id_pkbm: l.pkbm_id,
-          verifikator: l.verifier_username,
-          status_sebelumnya: l.prev_status,
-          status_baru: l.new_status,
-          catatan: l.notes,
-          dibuat_pada: l.created_at,
-        })),
+        Log_Verifikasi: state.verification_logs.map(mapLogToGasRow),
         Pengaturan_Aplikasi: [
           { kunci: 'min_attendance_pct', nilai: String(state.app_settings.min_attendance_pct) },
           { kunci: 'active_period', nilai: state.app_settings.active_period },
@@ -429,6 +373,27 @@ export async function writeDatabase(state: DatabaseState): Promise<void> {
 
   await fs.mkdir(LOCAL_DATA_DIR, { recursive: true });
   await fs.writeFile(LOCAL_DB_FILE, JSON.stringify(state, null, 2), 'utf8');
+}
+
+/**
+ * Update atomik 1 siswa saat verifikasi Admin (aman dipakai multi-person bersamaan).
+ */
+export async function patchStudentVerificationInStorage(params: {
+  fullState: DatabaseState;
+  student: Student;
+  updatedDocs: StudentDocument[];
+  log: VerificationLog;
+}): Promise<void> {
+  if (isGasConfigured()) {
+    await callGas({
+      action: 'patchStudentVerification',
+      studentRow: mapStudentToGasRow(params.student),
+      documentRows: params.updatedDocs.map(mapDocToGasRow),
+      logRow: mapLogToGasRow(params.log),
+    });
+    return;
+  }
+  await writeDatabase(params.fullState);
 }
 
 export async function saveUploadedFile(params: {
@@ -453,7 +418,6 @@ export async function saveUploadedFile(params: {
     return { fileId: String(res.fileId), fileHash };
   }
 
-  // Fallback Local Uploads (meniru struktur folder rapi seperti di Google Drive)
   const safeParts = params.folderParts.map((p) => p.replace(/[^a-zA-Z0-9._-]/g, '_'));
   const targetDir = path.join(LOCAL_UPLOADS_DIR, ...safeParts);
   await fs.mkdir(targetDir, { recursive: true });
@@ -463,7 +427,6 @@ export async function saveUploadedFile(params: {
   const safeFileName = params.fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
   const dataPath = path.join(targetDir, `${id}_${safeFileName}`);
 
-  // Hapus file lama jika revisi
   if (params.replaceFileId && params.replaceFileId.startsWith('loc_')) {
     try {
       const oldMetaText = await fs.readFile(path.join(LOCAL_UPLOADS_DIR, `${params.replaceFileId}.meta.json`), 'utf8');
@@ -471,7 +434,7 @@ export async function saveUploadedFile(params: {
       await fs.unlink(oldMeta.dataPath).catch(() => {});
       await fs.unlink(path.join(LOCAL_UPLOADS_DIR, `${params.replaceFileId}.meta.json`)).catch(() => {});
     } catch {
-      // Abaikan jika file lama tidak ada
+      // Abaikan
     }
   }
 

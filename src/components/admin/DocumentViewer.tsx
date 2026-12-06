@@ -23,6 +23,7 @@ interface DocumentViewerProps {
   mimeType: string;
   docLabel: string;
   isCollective: boolean;
+  isCombinedPdf?: boolean;
   substituteLabel?: string;
   isExemptPaketA?: boolean;
   zoom: number;
@@ -36,6 +37,7 @@ export function DocumentViewer({
   mimeType,
   docLabel,
   isCollective,
+  isCombinedPdf,
   substituteLabel,
   isExemptPaketA,
   zoom,
@@ -235,7 +237,12 @@ export function DocumentViewer({
                 <Users className="h-3 w-3" /> Kolektif Rombel
               </span>
             )}
-            {substituteLabel && (
+            {isCombinedPdf && (
+              <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
+                PDF Gabungan Semua Berkas (Scroll halaman)
+              </span>
+            )}
+            {substituteLabel && substituteLabel !== 'PDF Gabungan' && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
                 Pengganti: {substituteLabel}
               </span>

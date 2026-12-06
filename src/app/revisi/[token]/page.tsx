@@ -303,7 +303,7 @@ export default function MagicLinkRevisionPage({
             />
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
-                Portal Revisi Massal — Bidang PAUD &amp; DIKMAS Kab. Karanganyar
+                Portal Revisi Massal — Bidang PUD DIKMAS Kab. Karanganyar
               </p>
               <h1 className="text-lg font-bold text-slate-900">{pkbmName}</h1>
             </div>

@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import * as XLSX from 'xlsx';
 import { motion } from 'framer-motion';
 import {
-  Building2,
   FileSpreadsheet,
   Sparkles,
   LogOut,
@@ -22,6 +22,8 @@ import {
   FolderOpen,
   Settings,
   ChevronDown,
+  Download,
+  FolderUp,
 } from 'lucide-react';
 import {
   ALL_DOC_TYPES,
@@ -39,6 +41,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { JemprotFooter, LOGO_KARANGANYAR_URL } from '@/components/ui/JemprotFooter';
 import { ExcelImportModal } from '@/components/pkbm/ExcelImportModal';
 import { BulkUploadPanel } from '@/components/pkbm/BulkUploadPanel';
+import { StudentAllDocsModal } from '@/components/pkbm/StudentAllDocsModal';
 
 interface PkbmInfo {
   id: string;
@@ -71,6 +74,7 @@ export default function PkbmDashboardPage() {
 
   // Modal upload satuan (mendukung multi-foto auto-PDF + Dokumen Pengganti Sah)
   const [singleTarget, setSingleTarget] = useState<{ student: Student; docType: DocType } | null>(null);
+  const [allDocsStudent, setAllDocsStudent] = useState<Student | null>(null);
   const [singleSubLabel, setSingleSubLabel] = useState('');
   const [singleUploading, setSingleUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<{ url: string; title: string; mime: string } | null>(null);
@@ -132,35 +136,61 @@ export default function PkbmDashboardPage() {
     });
   }, [students, filterPaket, filterTingkat, search]);
 
+  function handleDownloadTemplate() {
+    const sample = [
+      { Paket: 'A', Tingkat: 'Kelas 6', Rombel: 'A-6A', Nama: 'Contoh Siswa Paket A', NISN: '0139988771' },
+      { Paket: 'B', Tingkat: 'Kelas 9', Rombel: 'B-9A', Nama: 'Contoh Siswa Paket B', NISN: '0091122334' },
+      { Paket: 'C', Tingkat: 'Kelas 12', Rombel: 'C-12A', Nama: 'Contoh Siswa Paket C', NISN: '0064455667' },
+    ];
+    const ws = XLSX.utils.json_to_sheet(sample);
+    ws['!cols'] = [{ wch: 10 }, { wch: 14 }, { wch: 12 }, { wch: 28 }, { wch: 16 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Data_Siswa_PKBM');
+    XLSX.writeFile(wb, 'Template_Roster_Siswa_BOSP.xlsx');
+  }
+
   async function handleRunAiVerification() {
-    if (students.length === 0) return;
+    // Hemat token & anti-timeout: hanya proses siswa yang sudah punya minimal 1 berkas dan masih DRAFT / belum dicek
+    const eligibleStudents = students.filter((st) => {
+      const hasIndiv = studentDocs.some((d) => d.student_id === st.id && Boolean(d.gdrive_file_id));
+      const hasCol =
+        Boolean(findCollectiveDocForStudent(st, 'BUKU_INDUK', collectiveDocs)) ||
+        Boolean(findCollectiveDocForStudent(st, 'DAFTAR_HADIR', collectiveDocs));
+      if (!hasIndiv && !hasCol) return false;
+      return st.bosp_status === 'DRAFT' || !st.ai_result;
+    });
+
+    if (eligibleStudents.length === 0) {
+      setToast(
+        'Belum ada siswa baru/berkas baru yang siap diajukan. Unggah berkas terlebih dahulu untuk siswa yang masih Draft.'
+      );
+      return;
+    }
+
     setAiRunning(true);
     setToast('');
     let done = 0;
-    let lastMode = 'SIMULATOR';
 
     try {
-      // Proses 1 siswa per 1 request berurutan agar aman dari limit timeout Vercel Free
-      for (let i = 0; i < students.length; i++) {
-        const st = students[i];
-        setAiProgress({ current: i + 1, total: students.length, currentName: st.nama });
+      for (let i = 0; i < eligibleStudents.length; i++) {
+        const st = eligibleStudents[i];
+        setAiProgress({ current: i + 1, total: eligibleStudents.length, currentName: st.nama });
         const res = await fetch('/api/ai/verify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ studentIds: [st.id] }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || `Gagal memproses AI untuk ${st.nama}`);
-        lastMode = data.keyPool?.mode || lastMode;
+        if (!res.ok) throw new Error(data.error || `Gagal memproses R.A.D.I.T. untuk ${st.nama}`);
         done += 1;
       }
 
       setToast(
-        `Verifikasi AI selesai (${done} dari ${students.length} siswa diproses, mode: ${lastMode}). Data siap diperiksa Bidang PAUD & DIKMAS.`
+        `Pengajuan selesai! ${done} siswa telah dicek oleh R.A.D.I.T. dan masuk antrean verifikasi Bidang PUD DIKMAS.`
       );
       await fetchData();
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Gagal menjalankan AI.');
+      setToast(err instanceof Error ? err.message : 'Gagal memproses pengajuan.');
     } finally {
       setAiRunning(false);
       setAiProgress(null);
@@ -257,7 +287,7 @@ export default function PkbmDashboardPage() {
                 )}
               </div>
               <p className="text-xs text-slate-500">
-                Verval BOSP Kesetaraan • Bidang PAUD &amp; DIKMAS Kab. Karanganyar • NPSN: {pkbm?.npsn || '-'} • Periode:{' '}
+                Sistem Verval BOSP Kesetaraan • Bidang PUD DIKMAS Kab. Karanganyar • NPSN: {pkbm?.npsn || '-'} • Periode:{' '}
                 <strong>{period || '-'}</strong>
               </p>
             </div>
@@ -374,12 +404,20 @@ export default function PkbmDashboardPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={handleDownloadTemplate}
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                >
+                  <Download className="h-4 w-4" />
+                  Download Template Excel
+                </button>
+                <button
+                  type="button"
                   disabled={pkbm?.is_locked}
                   onClick={() => setShowImportModal(true)}
                   className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-50"
                 >
                   <FileSpreadsheet className="h-4 w-4" />
-                  Import Excel / Template
+                  Import Excel Siswa
                 </button>
                 <button
                   type="button"
@@ -402,7 +440,7 @@ export default function PkbmDashboardPage() {
                 ) : (
                   <Sparkles className="h-4 w-4" />
                 )}
-                {aiRunning ? 'AI Memproses Berkas...' : 'Ajukan & Cek AI Gemini Sekarang'}
+                {aiRunning ? 'R.A.D.I.T. Memeriksa Berkas...' : 'Ajukan Verifikasi (Cek R.A.D.I.T.)'}
               </button>
             </div>
 
@@ -603,15 +641,27 @@ export default function PkbmDashboardPage() {
                             )}
                           </td>
                           <td className="px-3 py-3 text-right">
-                            <button
-                              type="button"
-                              disabled={pkbm?.is_locked}
-                              onClick={() => handleDeleteStudent(s.id, s.nama)}
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
-                              title="Hapus siswa"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={pkbm?.is_locked}
+                                onClick={() => setAllDocsStudent(s)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-40"
+                                title="Upload semua berkas siswa ini (6 slot atau 1 PDF gabungan)"
+                              >
+                                <FolderUp className="h-3.5 w-3.5" />
+                                Upload Semua
+                              </button>
+                              <button
+                                type="button"
+                                disabled={pkbm?.is_locked}
+                                onClick={() => handleDeleteStudent(s.id, s.nama)}
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
+                                title="Hapus siswa"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -623,6 +673,16 @@ export default function PkbmDashboardPage() {
           </>
         )}
       </main>
+
+      {/* Modal Upload Semua Berkas Per Siswa (6 Slot atau 1 PDF Gabungan) */}
+      <StudentAllDocsModal
+        student={allDocsStudent}
+        onClose={() => setAllDocsStudent(null)}
+        onSuccess={(msg) => {
+          setToast(msg);
+          fetchData();
+        }}
+      />
 
       {/* Modal Import Excel */}
       <ExcelImportModal

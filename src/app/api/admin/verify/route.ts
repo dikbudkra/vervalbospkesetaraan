@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
-import { readDatabase, writeDatabase } from '@/lib/storage-adapter';
+import { patchStudentVerificationInStorage, readDatabase } from '@/lib/storage-adapter';
 import type { BospStatus, DocType, SubstituteDocs } from '@/types/bosp';
 
 export async function POST(req: Request) {
@@ -103,7 +103,7 @@ export async function POST(req: Request) {
     updated_at: now,
   };
 
-  db.verification_logs.push({
+  const logEntry = {
     id: `log-${crypto.randomUUID().slice(0, 8)}`,
     student_id: prev.id,
     pkbm_id: prev.pkbm_id,
@@ -112,8 +112,15 @@ export async function POST(req: Request) {
     new_status: body.status,
     notes: body.notes || (body.rejectedDocs?.map((r) => `${r.docType}: ${r.reason}`).join('; ') || '-'),
     created_at: now,
-  });
+  };
+  db.verification_logs.push(logEntry);
 
-  await writeDatabase(db);
+  const studentDocsAfter = db.student_documents.filter((d) => d.student_id === prev.id);
+  await patchStudentVerificationInStorage({
+    fullState: db,
+    student: db.students[idx],
+    updatedDocs: studentDocsAfter,
+    log: logEntry,
+  });
   return NextResponse.json({ ok: true, student: db.students[idx] });
 }

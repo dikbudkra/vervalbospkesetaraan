@@ -106,6 +106,7 @@ export interface PkbmAccount {
   display_initial_password: string; // Terlihat admin saat default NPSN atau hasil reset/set admin
   must_change_password: boolean;
   kecamatan: string;
+  nama_operator: string;
   wa_operator: string;
   is_locked: boolean;
   updated_at: string;
@@ -199,7 +200,7 @@ export interface StudentDocument {
   student_id: string;
   pkbm_id: string;
   doc_type: DocType;
-  upload_mode: UploadMode;
+  upload_mode: UploadMode | 'PDF_GABUNGAN';
   file_name: string;
   mime_type: string;
   file_hash: string;

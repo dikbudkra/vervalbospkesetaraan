@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * Google Apps Script Backend — Verval BOSP Kesetaraan (PKBM)
+ * Google Apps Script Backend — Verval BOSP Kesetaraan (Bidang PUD DIKMAS)
  * Folder Induk Drive: Verifikasi BOSP Kesetaraan
  * Folder ID: 14x7MMem6c13vI7m6npG3_uCrGY5vLg2X
  * ============================================================================
@@ -12,6 +12,7 @@ const DEFAULT_SECRET_KEY = 'bosp-kesetaraan-secret-2026';
 const DB_SPREADSHEET_NAME = 'Database_Verval_BOSP_Kesetaraan';
 
 const SHEETS_SCHEMA = {
+  'Master PKBM': ['Nama PKBM', 'NPSN', 'Username'],
   Akun_PKBM: [
     'id',
     'nama_pkbm',
@@ -21,6 +22,7 @@ const SHEETS_SCHEMA = {
     'password_awal_tampil',
     'wajib_ganti_password',
     'kecamatan',
+    'nama_operator',
     'wa_operator',
     'dikunci',
     'diperbarui_pada',
@@ -172,7 +174,7 @@ function getOrCreateSpreadsheet_() {
 }
 
 /**
- * Jalankan fungsi ini 1 kali dari editor Apps Script untuk membuat/memperbarui 7 Sheet berbahasa Indonesia.
+ * Jalankan fungsi ini 1 kali dari editor Apps Script untuk membuat/memperbarui 8 Sheet berbahasa Indonesia.
  */
 function setupDatabase() {
   const ss = getOrCreateSpreadsheet_();
@@ -188,6 +190,13 @@ function setupDatabase() {
       sheet.appendRow(headers);
       sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
       sheet.setFrozenRows(1);
+    } else if (name === 'Akun_PKBM') {
+      // Pastikan kolom nama_operator ada jika sheet Akun_PKBM versi sebelumnya sudah terbentuk
+      const existingHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+      if (existingHeaders.indexOf('nama_operator') === -1) {
+        const rows = readSheetObjects_(ss, 'Akun_PKBM');
+        writeSheetObjects_(ss, 'Akun_PKBM', rows);
+      }
     }
   });
 
@@ -251,6 +260,39 @@ function writeSheetObjects_(ss, sheetName, objects) {
   sheet.setFrozenRows(1);
 }
 
+/**
+ * Update atomik 1 baris siswa + dokumen siswa tersebut + append 1 baris log verifikasi
+ * agar aman saat banyak staf PUD DIKMAS memverifikasi bersamaan (multi-person).
+ */
+function upsertSingleRowById_(ss, sheetName, idField, rowObj) {
+  const sheet = ss.getSheetByName(sheetName);
+  const headers = SHEETS_SCHEMA[sheetName];
+  const values = headers.map(function (h) {
+    const val = rowObj[h];
+    if (val === undefined || val === null) return '';
+    if (typeof val === 'object') return JSON.stringify(val);
+    return val;
+  });
+
+  const data = sheet.getDataRange().getValues();
+  const idColIdx = data[0].indexOf(idField);
+  let targetRow = -1;
+  if (idColIdx >= 0) {
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][idColIdx]) === String(rowObj[idField])) {
+        targetRow = i + 1;
+        break;
+      }
+    }
+  }
+
+  if (targetRow > 0) {
+    sheet.getRange(targetRow, 1, 1, headers.length).setValues([values]);
+  } else {
+    sheet.appendRow(values);
+  }
+}
+
 function jsonResponse_(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
@@ -260,7 +302,7 @@ function jsonResponse_(obj) {
 function doGet(e) {
   return jsonResponse_({
     ok: true,
-    service: 'Backend Verval BOSP Kesetaraan (Bahasa Indonesia)',
+    service: 'Backend Verval BOSP Kesetaraan (Bidang PUD DIKMAS)',
     rootFolderId: getConfig_().rootFolderId,
   });
 }
@@ -283,6 +325,7 @@ function doPost(e) {
       return jsonResponse_({
         ok: true,
         data: {
+          'Master PKBM': readSheetObjects_(ss, 'Master PKBM'),
           Akun_PKBM: readSheetObjects_(ss, 'Akun_PKBM'),
           Data_Siswa: readSheetObjects_(ss, 'Data_Siswa'),
           Berkas_Siswa: readSheetObjects_(ss, 'Berkas_Siswa'),
@@ -305,8 +348,25 @@ function doPost(e) {
       });
     }
 
-    // LockService untuk semua operasi tulis agar aman dari bentrokan
+    // LockService untuk semua operasi tulis agar aman dari bentrokan multi-person & banyak PKBM
     lock.waitLock(25000);
+
+    if (action === 'patchStudentVerification') {
+      const ss = getOrCreateSpreadsheet_();
+      setupDatabase();
+      if (payload.studentRow) {
+        upsertSingleRowById_(ss, 'Data_Siswa', 'id', payload.studentRow);
+      }
+      if (Array.isArray(payload.documentRows)) {
+        payload.documentRows.forEach(function (docRow) {
+          upsertSingleRowById_(ss, 'Berkas_Siswa', 'id', docRow);
+        });
+      }
+      if (payload.logRow) {
+        upsertSingleRowById_(ss, 'Log_Verifikasi', 'id', payload.logRow);
+      }
+      return jsonResponse_({ ok: true });
+    }
 
     if (action === 'saveState') {
       const ss = getOrCreateSpreadsheet_();

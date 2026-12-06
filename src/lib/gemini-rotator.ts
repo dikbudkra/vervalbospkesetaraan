@@ -46,15 +46,24 @@ function initKeyPool(): ApiKeySlot[] {
   return keyPool;
 }
 
+export const AUTO_FLASH_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemini-2.5-flash',
+];
+
+let activeResolvedModel = AUTO_FLASH_MODELS[0];
+
 export function getKeyPoolSummary() {
   const pool = initKeyPool();
   const now = Date.now();
   return {
     mode: pool.length > 0 ? ('GEMINI' as const) : ('SIMULATOR' as const),
-    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
-    keys: pool.map((k) => ({
+    model: activeResolvedModel,
+    keys: pool.map((k, idx) => ({
       id: k.id,
-      masked: k.key.length > 8 ? `${k.key.slice(0, 6)}••••${k.key.slice(-4)}` : '••••',
+      label: `AI ${idx + 1}`,
       status: k.cooldown_until && k.cooldown_until > now ? 'COOLDOWN' : k.status,
       cooldown_remaining_sec:
         k.cooldown_until && k.cooldown_until > now ? Math.ceil((k.cooldown_until - now) / 1000) : 0,
@@ -134,7 +143,19 @@ export async function analyzeStudentDocumentsWithAI(
     return runAiSimulator(student, attachments, minAttendancePct);
   }
 
-  const modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const envModel = (process.env.GEMINI_MODEL || '').trim();
+  const modelCandidates = envModel
+    ? [envModel, ...AUTO_FLASH_MODELS.filter((m) => m !== envModel)]
+    : AUTO_FLASH_MODELS;
+
+  const isCombinedPdf =
+    attachments.length > 0 &&
+    attachments.every((a) => a.mimeType === 'application/pdf') &&
+    new Set(attachments.map((a) => a.base64.slice(0, 64))).size === 1 &&
+    attachments.length > 1;
+
+  const uniqueAttachments = isCombinedPdf ? [attachments[0]] : attachments;
+
   const promptText = `Siswa Target BOSP:
 - Nama dari Excel: ${student.nama}
 - NISN dari Excel: ${student.nisn || '(kosong)'}
@@ -144,7 +165,11 @@ export async function analyzeStudentDocumentsWithAI(
 - Kewajiban Ijazah Sebelumnya: ${ijazahNeeded ? 'WAJIB' : 'TIDAK WAJIB (Paket A)'}
 - Ambang Batas Minimal Kehadiran: ${minAttendancePct}%
 
-Dokumen terlampir: ${attachments.map((a) => `${a.docType} (${a.fileName})`).join(', ')}.
+${
+  isCombinedPdf
+    ? `Dokumen terlampir berupa 1 FILE PDF GABUNGAN (${uniqueAttachments[0].fileName}) yang berisi seluruh berkas siswa. Baca semua halaman dan identifikasikan masing-masing berkas (Form Pendaftaran, KK, Akta, Ijazah, Buku Induk, Daftar Hadir).`
+    : `Dokumen terlampir: ${uniqueAttachments.map((a) => `${a.docType} (${a.fileName})`).join(', ')}.`
+}
 
 Kembalikan HANYA JSON valid dengan struktur:
 {
@@ -204,8 +229,8 @@ Kembalikan HANYA JSON valid dengan struktur:
         { text: string } | { inlineData: { mimeType: string; data: string } }
       > = [{ text: promptText }];
 
-      for (const att of attachments) {
-        parts.push({ text: `[DOKUMEN: ${att.docType} — ${att.fileName}]` });
+      for (const att of uniqueAttachments) {
+        parts.push({ text: isCombinedPdf ? `[PDF GABUNGAN SEMUA BERKAS — ${att.fileName}]` : `[DOKUMEN: ${att.docType} — ${att.fileName}]` });
         parts.push({
           inlineData: {
             mimeType: att.mimeType || 'image/jpeg',
@@ -214,17 +239,35 @@ Kembalikan HANYA JSON valid dengan struktur:
         });
       }
 
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: [{ role: 'user', parts }],
-        config: {
-          systemInstruction: SYSTEM_INSTRUCTION,
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-        },
-      });
-
-      return response.text || '{}';
+      let lastModelErr: unknown;
+      for (const candidateModel of modelCandidates) {
+        try {
+          const response = await ai.models.generateContent({
+            model: candidateModel,
+            contents: [{ role: 'user', parts }],
+            config: {
+              systemInstruction: SYSTEM_INSTRUCTION,
+              temperature: 0.1,
+              responseMimeType: 'application/json',
+            },
+          });
+          activeResolvedModel = candidateModel;
+          return response.text || '{}';
+        } catch (mErr: unknown) {
+          lastModelErr = mErr;
+          const msg = mErr instanceof Error ? mErr.message : String(mErr);
+          const status =
+            typeof mErr === 'object' && mErr !== null && 'status' in mErr
+              ? Number((mErr as { status?: number }).status)
+              : 0;
+          // Jika error karena model tidak ditemukan / deprecated, coba model Flash berikutnya otomatis
+          if (status === 404 || msg.includes('NOT_FOUND') || msg.includes('not found') || msg.includes('deprecated')) {
+            continue;
+          }
+          throw mErr;
+        }
+      }
+      throw lastModelErr || new Error('Semua kandidat model Flash gagal diakses.');
     });
 
     const parsed = JSON.parse(rawJson);

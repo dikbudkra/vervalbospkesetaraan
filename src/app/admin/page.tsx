@@ -53,7 +53,7 @@ interface OverviewPayload {
   keyPool: {
     mode: 'GEMINI' | 'SIMULATOR';
     model: string;
-    keys: Array<{ id: string; masked: string; status: string; cooldown_remaining_sec: number; usage_count: number }>;
+    keys: Array<{ id: string; label: string; status: string; cooldown_remaining_sec: number; usage_count: number }>;
   };
   totals: {
     totalPkbm: number;
@@ -286,11 +286,24 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-5">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                    <Cpu className="h-4 w-4 text-indigo-600" />
-                    Pool API Key Gemini ({data.keyPool.model})
-                  </span>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-950 p-1 shadow-xs">
+                      <img
+                        src="/radit-logo.png"
+                        alt="Logo R.A.D.I.T."
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                    <div>
+                      <p className="text-xs font-extrabold tracking-wide text-slate-900">
+                        R.A.D.I.T. <span className="font-semibold text-blue-700">({data.keyPool.model})</span>
+                      </p>
+                      <p className="text-[10px] font-medium text-slate-500">
+                        Robot Asisten Data dan Informasi Terpusat
+                      </p>
+                    </div>
+                  </div>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                       data.keyPool.mode === 'GEMINI'
@@ -303,17 +316,28 @@ export default function AdminDashboardPage() {
                 </div>
                 {data.keyPool.keys.length === 0 ? (
                   <p className="text-[11px] leading-relaxed text-slate-500">
-                    Belum ada <code>GEMINI_API_KEYS</code> di Environment server — aplikasi memakai Mode Simulasi AI untuk testing. Tambahkan 2–3 key dipisah koma di <code>.env.local</code> / Vercel untuk rotasi aktif.
+                    Mesin R.A.D.I.T. berjalan pada Mode Simulasi. Tambahkan <code>GEMINI_API_KEYS</code> di Environment server untuk mengaktifkan AI 1 &amp; AI 2 secara penuh.
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {data.keyPool.keys.map((k) => (
-                      <div key={k.id} className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px]">
-                        <span className="font-bold text-slate-800">{k.id}</span> ({k.masked}) •{' '}
-                        <span className={k.status === 'ACTIVE' ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold'}>
+                      <div
+                        key={k.id}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs"
+                      >
+                        <span className="font-bold text-slate-900">{k.label}</span>
+                        <span className="text-slate-300">•</span>
+                        <span
+                          className={
+                            k.status === 'ACTIVE'
+                              ? 'font-bold text-emerald-700'
+                              : 'font-bold text-amber-700'
+                          }
+                        >
                           {k.status}
-                        </span>{' '}
-                        • Hit: {k.usage_count}
+                        </span>
+                        <span className="text-slate-300">•</span>
+                        <span className="font-semibold text-slate-600">Hit: {k.usage_count}</span>
                       </div>
                     ))}
                   </div>

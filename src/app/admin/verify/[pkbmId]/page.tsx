@@ -502,6 +502,7 @@ export default function SplitScreenVerifyPage({
                 mimeType={activeMime}
                 docLabel={DOC_META[activeTab].label}
                 isCollective={isCollectiveShown}
+                isCombinedPdf={activeIndividualDoc?.upload_mode === 'PDF_GABUNGAN'}
                 substituteLabel={activeIndividualDoc?.substitute_label}
                 isExemptPaketA={
                   Boolean(currentStudent) &&

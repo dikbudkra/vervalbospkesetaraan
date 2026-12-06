@@ -32,7 +32,7 @@ export function JemprotFooter({ dark = false }: { dark?: boolean }) {
             dark ? 'text-slate-300' : 'text-slate-600'
           }`}
         >
-          [BIDANG PAUD &amp; DIKMAS 2026]
+          [BIDANG PUD DIKMAS 2026]
         </span>
       </div>
     </footer>

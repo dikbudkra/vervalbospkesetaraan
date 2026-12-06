@@ -26,6 +26,7 @@ interface AccountRow {
   display_initial_password: string;
   must_change_password: boolean;
   kecamatan: string;
+  nama_operator?: string;
   wa_operator: string;
   is_locked: boolean;
   student_count: number;
@@ -283,7 +284,10 @@ export default function AdminAccountsPage() {
                             <p className="mt-1 text-[10px] text-amber-700">Wajib ganti password saat login</p>
                           )}
                         </td>
-                        <td className="px-3 py-3.5 font-mono text-slate-600">{acc.wa_operator || '-'}</td>
+                        <td className="px-3 py-3.5 text-slate-700">
+                          <p className="font-semibold text-slate-900">{acc.nama_operator || '-'}</p>
+                          <p className="font-mono text-[11px] text-slate-500">{acc.wa_operator || '-'}</p>
+                        </td>
                         <td className="px-3 py-3.5 text-center">
                           <button
                             type="button"
