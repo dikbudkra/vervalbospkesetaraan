@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  ShieldCheck,
   LayoutDashboard,
   KeyRound,
   Radar,
   FileBarChart2,
   LogOut,
 } from 'lucide-react';
+import { LOGO_KARANGANYAR_URL } from '@/components/ui/JemprotFooter';
 
 const LINKS = [
   { href: '/admin', label: 'Dashboard PKBM', icon: LayoutDashboard },
@@ -34,18 +34,24 @@ export function AdminNav({
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-2xs backdrop-blur-xs">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white">
-            <ShieldCheck className="h-5 w-5" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-1.5">
+            <img
+              src={LOGO_KARANGANYAR_URL}
+              alt="Logo Kab. Karanganyar"
+              className="h-full w-full object-contain"
+            />
           </div>
           <div>
-            <p className="text-sm font-bold text-slate-900">Verval BOSP Kesetaraan — Dinas Pendidikan</p>
+            <p className="text-sm font-bold text-slate-900">
+              Verval BOSP Kesetaraan — Bidang PAUD &amp; DIKMAS
+            </p>
             <p className="text-[11px] text-slate-500">
-              Periode: <strong>{activePeriod || '2026_Tahap_1'}</strong> • Storage:{' '}
+              Disdikbud Kab. Karanganyar • Periode: <strong>{activePeriod || '2026_Tahap_1'}</strong> •{' '}
               <span className="font-semibold text-blue-700">
-                {storageMode === 'GOOGLE_APPS_SCRIPT' ? 'Google Sheets + Drive' : 'Lokal (Fallback Test)'}
+                {storageMode === 'GOOGLE_APPS_SCRIPT' ? 'Google Sheets + Drive' : 'Lokal (Fallback)'}
               </span>
             </p>
           </div>

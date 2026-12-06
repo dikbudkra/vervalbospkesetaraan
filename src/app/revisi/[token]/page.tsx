@@ -18,6 +18,7 @@ import { DOC_META, type DocType, type Student, type StudentDocument } from '@/ty
 import { mergeMultipleFilesToPdf, processSingleDocumentFile } from '@/lib/image-processor';
 import { smartMatchFilename } from '@/lib/validators';
 import { TableSkeleton } from '@/components/ui/Skeleton';
+import { JemprotFooter, LOGO_KARANGANYAR_URL } from '@/components/ui/JemprotFooter';
 
 interface RevisionItem {
   student: Student;
@@ -294,11 +295,18 @@ export default function MagicLinkRevisionPage({
     <div className="min-h-screen bg-slate-50 pb-16">
       <header className="border-b border-slate-200 bg-white px-4 py-4 shadow-2xs">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
-              Portal Revisi Massal (Batch Magic Link)
-            </p>
-            <h1 className="text-lg font-bold text-slate-900">{pkbmName}</h1>
+          <div className="flex items-center gap-3">
+            <img
+              src={LOGO_KARANGANYAR_URL}
+              alt="Logo Kab. Karanganyar"
+              className="h-10 w-10 rounded-lg border border-slate-200 bg-slate-50 p-1 object-contain"
+            />
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
+                Portal Revisi Massal — Bidang PAUD &amp; DIKMAS Kab. Karanganyar
+              </p>
+              <h1 className="text-lg font-bold text-slate-900">{pkbmName}</h1>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             {isPkbmLocked && (
@@ -492,6 +500,7 @@ export default function MagicLinkRevisionPage({
           </div>
         </div>
       )}
+      <JemprotFooter />
     </div>
   );
 }

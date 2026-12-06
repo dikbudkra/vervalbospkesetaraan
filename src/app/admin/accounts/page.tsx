@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { AdminNav } from '@/components/admin/AdminNav';
 import { TableSkeleton } from '@/components/ui/Skeleton';
+import { JemprotFooter } from '@/components/ui/JemprotFooter';
 
 interface AccountRow {
   id: string;
@@ -375,6 +376,7 @@ export default function AdminAccountsPage() {
           </motion.form>
         </div>
       )}
+      <JemprotFooter />
     </div>
   );
 }

@@ -34,6 +34,7 @@ import { findCollectiveDocForStudent, isIjazahRequired } from '@/lib/validators'
 import { mergeMultipleFilesToPdf } from '@/lib/image-processor';
 import { StatCardsSkeleton, TableSkeleton } from '@/components/ui/Skeleton';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { JemprotFooter, LOGO_KARANGANYAR_URL } from '@/components/ui/JemprotFooter';
 import { ExcelImportModal } from '@/components/pkbm/ExcelImportModal';
 import { BulkUploadPanel } from '@/components/pkbm/BulkUploadPanel';
 
@@ -62,6 +63,7 @@ export default function PkbmDashboardPage() {
   const [showBulkPanel, setShowBulkPanel] = useState(true);
 
   const [aiRunning, setAiRunning] = useState(false);
+  const [aiProgress, setAiProgress] = useState<{ current: number; total: number; currentName: string } | null>(null);
   const [toast, setToast] = useState('');
 
   // Modal upload satuan (mendukung multi-foto auto-PDF + Dokumen Pengganti Sah)
@@ -128,24 +130,37 @@ export default function PkbmDashboardPage() {
   }, [students, filterPaket, filterTingkat, search]);
 
   async function handleRunAiVerification() {
+    if (students.length === 0) return;
     setAiRunning(true);
     setToast('');
+    let done = 0;
+    let lastMode = 'SIMULATOR';
+
     try {
-      const res = await fetch('/api/ai/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ onlyUnprocessed: false }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Gagal menjalankan AI');
+      // Proses 1 siswa per 1 request berurutan agar aman dari limit timeout Vercel Free
+      for (let i = 0; i < students.length; i++) {
+        const st = students[i];
+        setAiProgress({ current: i + 1, total: students.length, currentName: st.nama });
+        const res = await fetch('/api/ai/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ studentIds: [st.id] }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `Gagal memproses AI untuk ${st.nama}`);
+        lastMode = data.keyPool?.mode || lastMode;
+        done += 1;
+      }
+
       setToast(
-        `Verifikasi AI selesai (${data.processedCount} siswa diproses, mode: ${data.keyPool?.mode}). Data siap diperiksa Admin Dinas.`
+        `Verifikasi AI selesai (${done} dari ${students.length} siswa diproses, mode: ${lastMode}). Data siap diperiksa Bidang PAUD & DIKMAS.`
       );
       await fetchData();
     } catch (err) {
       setToast(err instanceof Error ? err.message : 'Gagal menjalankan AI.');
     } finally {
       setAiRunning(false);
+      setAiProgress(null);
     }
   }
 
@@ -215,13 +230,17 @@ export default function PkbmDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-slate-50">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-2xs backdrop-blur-xs">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-700 text-white shadow-xs">
-              <Building2 className="h-5 w-5" />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-1.5">
+              <img
+                src={LOGO_KARANGANYAR_URL}
+                alt="Logo Kab. Karanganyar"
+                className="h-full w-full object-contain"
+              />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -235,7 +254,8 @@ export default function PkbmDashboardPage() {
                 )}
               </div>
               <p className="text-xs text-slate-500">
-                NPSN: {pkbm?.npsn || '-'} • Periode Aktif: <strong>{period || '-'}</strong>
+                Verval BOSP Kesetaraan • Bidang PAUD &amp; DIKMAS Kab. Karanganyar • NPSN: {pkbm?.npsn || '-'} • Periode:{' '}
+                <strong>{period || '-'}</strong>
               </p>
             </div>
           </div>
@@ -259,7 +279,30 @@ export default function PkbmDashboardPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
+        {aiProgress && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 space-y-2"
+          >
+            <div className="flex items-center justify-between text-xs font-bold text-indigo-900">
+              <span>
+                Memproses AI Gemini ({aiProgress.current} / {aiProgress.total} siswa): {aiProgress.currentName}
+              </span>
+              <span>{Math.round((aiProgress.current / aiProgress.total) * 100)}%</span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-indigo-200">
+              <motion.div
+                className="h-full bg-indigo-700"
+                initial={{ width: 0 }}
+                animate={{ width: `${(aiProgress.current / aiProgress.total) * 100}%` }}
+                transition={{ duration: 0.25 }}
+              />
+            </div>
+          </motion.div>
+        )}
+
         {toast && (
           <motion.div
             initial={{ opacity: 0, y: -8 }}
@@ -668,6 +711,7 @@ export default function PkbmDashboardPage() {
           </div>
         </div>
       )}
+      <JemprotFooter />
     </div>
   );
 }

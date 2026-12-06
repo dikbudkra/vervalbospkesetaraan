@@ -7,6 +7,7 @@ import { motion } from 'framer-motion';
 import { Radar, AlertOctagon, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { AdminNav } from '@/components/admin/AdminNav';
 import { TableSkeleton } from '@/components/ui/Skeleton';
+import { JemprotFooter } from '@/components/ui/JemprotFooter';
 import type { GlobalAnomalyItem } from '@/lib/validators';
 
 export default function AdminAnomaliesPage() {
@@ -118,6 +119,7 @@ export default function AdminAnomaliesPage() {
           </div>
         )}
       </main>
+      <JemprotFooter />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { FileSpreadsheet, FileText, Download, CheckCircle2, Loader2 } from 'luci
 import { AdminNav } from '@/components/admin/AdminNav';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { JemprotFooter } from '@/components/ui/JemprotFooter';
 import type { Student, StudentDocument } from '@/types/bosp';
 
 interface PkbmOption {
@@ -304,6 +305,7 @@ export default function AdminReportsPage() {
           </div>
         )}
       </main>
+      <JemprotFooter />
     </div>
   );
 }

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { AdminNav } from '@/components/admin/AdminNav';
 import { StatCardsSkeleton, TableSkeleton } from '@/components/ui/Skeleton';
+import { JemprotFooter } from '@/components/ui/JemprotFooter';
 
 interface PkbmStatRow {
   id: string;
@@ -442,6 +443,7 @@ export default function AdminDashboardPage() {
           </>
         )}
       </main>
+      <JemprotFooter />
     </div>
   );
 }
